@@ -55,8 +55,111 @@ class HomeManagerApp extends StatelessWidget {
       cardTheme:CardThemeData(color:Colors.white,elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20),side:const BorderSide(color:line))),
       inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:const Color(0xFFFAFBFA),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:blue,width:1.5))),
       navigationBarTheme:const NavigationBarThemeData(backgroundColor:Colors.white,indicatorColor:Color(0xFFE8F0EB),labelTextStyle:WidgetStatePropertyAll(TextStyle(fontWeight:FontWeight.w600,fontSize:12))),),
-    home:const HomeShell());
+    home:const CoverPage());
 }
+
+
+class CoverPage extends StatefulWidget {
+  const CoverPage({super.key});
+  @override State<CoverPage> createState()=>_CoverPageState();
+}
+class _CoverPageState extends State<CoverPage> {
+  Color bg=const Color(0xFFF2EBDD), inkColor=const Color(0xFF263B32);
+  String coverTitle='MEIN JAHR 2027';
+  int fontStyle=0;
+  final backgrounds=<Color>[const Color(0xFFF2EBDD),const Color(0xFFE7EFE8),const Color(0xFFE8EAF4),const Color(0xFFF2E5E5),const Color(0xFF263B32),const Color(0xFF34445C),const Color(0xFF6D4D45),Colors.white];
+  final textColors=<Color>[const Color(0xFF263B32),const Color(0xFF34445C),const Color(0xFF6D4D45),const Color(0xFF202020),const Color(0xFF9B3D55),const Color(0xFF8A5A24),Colors.white,const Color(0xFF526D9B)];
+  @override void initState(){super.initState();_load();}
+  Future<void> _load() async {
+    final p=await SharedPreferences.getInstance(); if(!mounted)return;
+    setState((){bg=Color(p.getInt('cover_bg')??bg.value);inkColor=Color(p.getInt('cover_ink')??inkColor.value);coverTitle=p.getString('cover_title')??coverTitle;fontStyle=p.getInt('cover_style')??0;});
+  }
+  Future<void> _save() async {final p=await SharedPreferences.getInstance();await p.setInt('cover_bg',bg.value);await p.setInt('cover_ink',inkColor.value);await p.setString('cover_title',coverTitle);await p.setInt('cover_style',fontStyle);}
+  TextStyle get titleStyle=>TextStyle(color:inkColor,fontSize:fontStyle==3?29:32,fontFamily:fontStyle==2?'serif':null,fontWeight:fontStyle==1||fontStyle==3?FontWeight.w900:FontWeight.w700,fontStyle:fontStyle==2?FontStyle.italic:FontStyle.normal,letterSpacing:fontStyle==3?3:1.8);
+  Future<void> _titleEditor() async {
+    final text=TextEditingController(text:coverTitle); Color color=inkColor; int style=fontStyle;
+    final result=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
+      title:const Text('Titel gestalten'),
+      content:SizedBox(width:360,child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        TextField(controller:text,maxLength:32,decoration:const InputDecoration(labelText:'Titeltext')),
+        const SizedBox(height:10),const Text('Schriftfarbe'),
+        Wrap(spacing:9,children:textColors.map((v)=>GestureDetector(onTap:()=>refresh(()=>color=v),child:Container(margin:const EdgeInsets.symmetric(vertical:7),width:32,height:32,decoration:BoxDecoration(color:v,shape:BoxShape.circle,border:Border.all(color:color==v?blue:line,width:color==v?3:1))))).toList()),
+        const SizedBox(height:8),const Text('Schriftstil'),
+        Wrap(spacing:6,children:[ChoiceChip(label:const Text('Klassisch'),selected:style==0,onSelected:(_)=>refresh(()=>style=0)),ChoiceChip(label:const Text('Fett'),selected:style==1,onSelected:(_)=>refresh(()=>style=1)),ChoiceChip(label:const Text('Kursiv'),selected:style==2,onSelected:(_)=>refresh(()=>style=2)),ChoiceChip(label:const Text('Modern'),selected:style==3,onSelected:(_)=>refresh(()=>style=3))]),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Abbrechen')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Übernehmen'))],
+    )));
+    if(result==true){setState((){coverTitle=text.text.trim().isEmpty?'MEIN JAHR 2027':text.text.trim();inkColor=color;fontStyle=style;});await _save();}
+    text.dispose();
+  }
+  Future<void> _backgroundEditor() async {
+    Color selected=bg;
+    final result=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
+      title:const Text('Hintergrund gestalten'),
+      content:Wrap(spacing:12,runSpacing:12,children:backgrounds.map((v)=>GestureDetector(onTap:()=>refresh(()=>selected=v),child:Container(width:42,height:42,decoration:BoxDecoration(color:v,shape:BoxShape.circle,border:Border.all(color:selected==v?blue:line,width:selected==v?3:1))))).toList()),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Abbrechen')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Übernehmen'))],
+    )));
+    if(result==true){setState(()=>bg=selected);await _save();}
+  }
+  @override Widget build(BuildContext context){
+    final dark=ThemeData.estimateBrightnessForColor(bg)==Brightness.dark; final muted=dark?Colors.white70:const Color(0xFF68756D);
+    return Scaffold(backgroundColor:bg,body:SafeArea(child:LayoutBuilder(builder:(ctx,size)=>Center(child:Padding(padding:const EdgeInsets.all(22),child:AspectRatio(
+      aspectRatio:size.maxWidth>size.maxHeight?1.05:.72,
+      child:Container(decoration:BoxDecoration(color:bg,borderRadius:BorderRadius.circular(8),border:Border.all(color:dark?Colors.white24:const Color(0xFFD8CCB8)),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.16),blurRadius:28,offset:const Offset(7,12))]),
+        child:Stack(children:[
+          Positioned(left:17,top:0,bottom:0,child:Container(width:2,color:dark?Colors.white12:const Color(0xFFD9CEBD))),
+          Padding(padding:const EdgeInsets.fromLTRB(30,34,25,26),child:Column(children:[
+            Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(Icons.auto_awesome,color:muted,size:16),const SizedBox(width:8),Text('DEIN PERSÖNLICHES JAHRBUCH',style:TextStyle(fontSize:10,letterSpacing:2,color:muted,fontWeight:FontWeight.w700))]),
+            const Spacer(),
+            GestureDetector(onLongPress:_titleEditor,child:Padding(padding:const EdgeInsets.symmetric(vertical:24),child:Column(children:[Text(coverTitle,textAlign:TextAlign.center,style:titleStyle),const SizedBox(height:14),Container(width:65,height:1.5,color:inkColor.withOpacity(.55)),const SizedBox(height:14),Text('ERINNERUNGEN · PLÄNE · MOMENTE',style:TextStyle(fontSize:9,letterSpacing:1.4,color:muted,fontWeight:FontWeight.w600))]))),
+            const Spacer(),
+            GestureDetector(onLongPress:_backgroundEditor,child:Padding(padding:const EdgeInsets.symmetric(vertical:16),child:Column(children:[Icon(Icons.menu_book_rounded,size:54,color:inkColor.withOpacity(.78)),const SizedBox(height:10),Text('EIN JAHR. DEINE GESCHICHTE.',style:TextStyle(color:muted,fontSize:9,letterSpacing:1.5,fontWeight:FontWeight.w600))]))),
+            const SizedBox(height:20),
+            SizedBox(width:190,height:52,child:FilledButton(style:FilledButton.styleFrom(backgroundColor:inkColor,foregroundColor:dark?bg:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(5))),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ProfileGatePage())),child:const Text('START',style:TextStyle(fontWeight:FontWeight.w800,letterSpacing:3,fontSize:15)))),
+            const SizedBox(height:13),Text('TITEL ODER HINTERGRUND LANGE DRÜCKEN',style:TextStyle(fontSize:8,color:muted,letterSpacing:1)),
+          ])),
+        ]),
+      ),
+    ))))));
+  }
+}
+
+class ProfileGatePage extends StatefulWidget {
+  const ProfileGatePage({super.key});
+  @override State<ProfileGatePage> createState()=>_ProfileGatePageState();
+}
+class _ProfileGatePageState extends State<ProfileGatePage> {
+  final form=GlobalKey<FormState>();
+  final email=TextEditingController(),username=TextEditingController(),password=TextEditingController(),name=TextEditingController(),age=TextEditingController(),location=TextEditingController(),about=TextEditingController();
+  bool register=false,hide=true;
+  @override void dispose(){email.dispose();username.dispose();password.dispose();name.dispose();age.dispose();location.dispose();about.dispose();super.dispose();}
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Dein Profil')),body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:520),child:ListView(padding:const EdgeInsets.all(22),children:[
+    Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFFEAF1EC),borderRadius:BorderRadius.circular(20)),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.account_circle_outlined,size:38,color:blue),SizedBox(height:9),Text('Willkommen in deinem Jahrbuch',style:TextStyle(fontSize:21,fontWeight:FontWeight.w800,color:ink)),SizedBox(height:5),Text('Melde dich an oder erstelle dein persönliches Profil.',style:TextStyle(color:Colors.blueGrey))])),
+    const SizedBox(height:20),
+    SegmentedButton<bool>(segments:const[ButtonSegment(value:false,label:Text('Anmelden')),ButtonSegment(value:true,label:Text('Registrieren'))],selected:{register},onSelectionChanged:(v)=>setState(()=>register=v.first)),
+    const SizedBox(height:18),
+    Form(key:form,child:Column(children:[
+      TextFormField(controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'E-Mail-Adresse *',prefixIcon:Icon(Icons.mail_outline)),validator:(v)=>v==null||!v.contains('@')?'Bitte gültige E-Mail eingeben.':null),
+      const SizedBox(height:11),
+      TextFormField(controller:username,decoration:const InputDecoration(labelText:'Benutzername *',prefixIcon:Icon(Icons.person_outline)),validator:(v)=>v==null||v.trim().length<3?'Mindestens 3 Zeichen.':null),
+      const SizedBox(height:11),
+      TextFormField(controller:password,obscureText:hide,decoration:InputDecoration(labelText:'Passwort *',prefixIcon:const Icon(Icons.lock_outline),suffixIcon:IconButton(onPressed:()=>setState(()=>hide=!hide),icon:Icon(hide?Icons.visibility_outlined:Icons.visibility_off_outlined))),validator:(v)=>v==null||v.length<8?'Mindestens 8 Zeichen verwenden.':null),
+      if(register)...[
+        const SizedBox(height:20),const Align(alignment:Alignment.centerLeft,child:Text('Weitere Angaben (freiwillig)',style:TextStyle(fontWeight:FontWeight.w800,fontSize:16,color:ink))),
+        const SizedBox(height:10),TextFormField(controller:name,decoration:const InputDecoration(labelText:'Vor- und Nachname')),
+        const SizedBox(height:11),TextFormField(controller:age,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Alter')),
+        const SizedBox(height:11),TextFormField(controller:location,decoration:const InputDecoration(labelText:'Wohnort')),
+        const SizedBox(height:11),TextFormField(controller:about,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Über mich',alignLabelWithHint:true)),
+      ],
+    ])),
+    const SizedBox(height:20),
+    FilledButton(onPressed:()=>_submit(),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52),backgroundColor:blue),child:Text(register?'Account erstellen':'Anmelden')),
+    const SizedBox(height:12),
+    const Text('Hinweis: Diese Profilansicht ist vorbereitet. Echte Accounts werden erst möglich, wenn ein sicherer Anmeldedienst verbunden ist. Bis dahin werden keine Passwörter gespeichert.',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:Colors.blueGrey)),
+  ]))));
+  void _submit(){if(!form.currentState!.validate())return;ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Die sichere Account-Funktion muss noch verbunden werden.')));}
+}
+
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
