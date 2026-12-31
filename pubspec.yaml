@@ -3,11 +3,12 @@ description: HomeManager – Haushaltsorganisation für den Alltag.
 publish_to: "none"
 version: 1.0.0+1
 environment:
-  sdk: ">=3.3.0 <4.0.0"
+  sdk: ">=3.9.0 <4.0.0"
 dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.3.2
+  supabase_flutter: ^2.18.6
 dev_dependencies:
   flutter_test:
     sdk: flutter
