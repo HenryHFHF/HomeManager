@@ -9,9 +9,20 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const url = String.fromEnvironment('SUPABASE_URL');
   const publishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
-  if (url.isNotEmpty && publishableKey.isNotEmpty) {
+  if (url.trim().isNotEmpty && publishableKey.trim().isNotEmpty) {
     try {
-      await Supabase.initialize(url: url, publishableKey: publishableKey);
+      // Supabase Flutter expects the project root URL, not /rest/v1 or /auth/v1.
+      // Normalize accidental paths, trailing slashes and whitespace in the GitHub secret.
+      final suppliedUri = Uri.parse(url.trim());
+      if ((suppliedUri.scheme != 'https' && suppliedUri.scheme != 'http') || suppliedUri.host.isEmpty) {
+        throw const FormatException('Invalid Supabase project URL');
+      }
+      final projectUrl = Uri(
+        scheme: suppliedUri.scheme,
+        host: suppliedUri.host,
+        port: suppliedUri.hasPort ? suppliedUri.port : null,
+      ).toString();
+      await Supabase.initialize(url: projectUrl, publishableKey: publishableKey.trim());
       supabaseConfigured = true;
     } catch (_) {
       supabaseConfigured = false;
