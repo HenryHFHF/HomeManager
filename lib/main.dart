@@ -216,7 +216,7 @@ class _ProfileGatePageState extends State<ProfileGatePage> {
       _message(e.message);
     } on PostgrestException catch(e) {
       _message('Profil konnte nicht gespeichert werden: ${e.message}');
-    } catch(e) {
+    } catch(_) {
       _message('Es ist ein Fehler aufgetreten. Bitte prüfe die Verbindung und versuche es erneut.');
     } finally {
       if(mounted)setState(()=>busy=false);
