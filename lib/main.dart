@@ -6,7 +6,7 @@ void main() { WidgetsFlutterBinding.ensureInitialized(); runApp(const HomeManage
 
 const blue = Color(0xFF527A68);
 const ink = Color(0xFF24352D);
-const canvas = Color(0xFFF5F6F1);
+const canvas = Colors.white;
 const line = Color(0xFFE7EAE2);
 const modules = <Module>[
   Module('home','🏠','Haushalt & Räume','Räume, Aufgaben, Wiederholungen und Erinnerungen',['Raum','Aufgabe','Wiederholung','Nächste Erinnerung','Zuständig','Notizen']),
@@ -53,8 +53,8 @@ class HomeManagerApp extends StatelessWidget {
     theme:ThemeData(useMaterial3:true,fontFamily:'Roboto',colorScheme:ColorScheme.fromSeed(seedColor:blue,brightness:Brightness.light),
       scaffoldBackgroundColor:canvas, appBarTheme:const AppBarTheme(backgroundColor:canvas,foregroundColor:ink,elevation:0,centerTitle:false),
       cardTheme:CardThemeData(color:Colors.white,elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20),side:const BorderSide(color:line))),
-      inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:const Color(0xFFF8F9F5),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:blue,width:1.5))),
-      navigationBarTheme:const NavigationBarThemeData(backgroundColor:Colors.white,indicatorColor:Color(0xFFE7F0E9),labelTextStyle:WidgetStatePropertyAll(TextStyle(fontWeight:FontWeight.w600,fontSize:12))),),
+      inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:const Color(0xFFFAFBFA),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:blue,width:1.5))),
+      navigationBarTheme:const NavigationBarThemeData(backgroundColor:Colors.white,indicatorColor:Color(0xFFE8F0EB),labelTextStyle:WidgetStatePropertyAll(TextStyle(fontWeight:FontWeight.w600,fontSize:12))),),
     home:const HomeShell());
 }
 
@@ -126,11 +126,11 @@ class Dashboard extends StatelessWidget {
           const SizedBox(height:8),Text('Dein Zuhause auf einen Blick · $date',style:TextStyle(color:Colors.blueGrey.shade600)),
           const SizedBox(height:16),
           Container(padding:const EdgeInsets.all(20),
-            decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF426957),Color(0xFF779A7D)]),borderRadius:BorderRadius.circular(24)),
+            decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(24),border:Border.all(color:line)),
             child:const Row(children:[
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text('Schön, dass du da bist!',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.bold)),
-                SizedBox(height:5),Text('Alles für dein Zuhause. An einem Ort.',style:TextStyle(color:Colors.white)),
+                Text('Schön, dass du da bist!',style:TextStyle(color:ink,fontSize:20,fontWeight:FontWeight.bold)),
+                SizedBox(height:5),Text('Alles für dein Zuhause. An einem Ort.',style:TextStyle(color:Colors.blueGrey)),
               ])),Text('🏡',style:TextStyle(fontSize:42)),
             ])),
           const SizedBox(height:12),
@@ -164,7 +164,7 @@ class _StatCard extends StatelessWidget {
   const _StatCard({required this.label,required this.value,required this.icon,required this.color});
   @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(13),
     decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(17),border:Border.all(color:line)),
-    child:Row(children:[CircleAvatar(backgroundColor:color.withOpacity(.12),child:Icon(icon,color:color)),
+    child:Row(children:[CircleAvatar(backgroundColor:color.withOpacity(.10),child:Icon(icon,color:color)),
       const SizedBox(width:9),Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(value,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:20,color:ink)),
         Text(label,style:TextStyle(fontSize:12,color:Colors.blueGrey.shade600)),
