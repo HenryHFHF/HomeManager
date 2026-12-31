@@ -30,6 +30,13 @@ jobs:
         run: flutter create --platforms=web --project-name homemanager .
       - name: Install dependencies
         run: flutter pub get
+      - name: Check Supabase configuration
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$SUPABASE_URL" || (echo "SUPABASE_URL is missing" && exit 1)
+          test -n "$SUPABASE_PUBLISHABLE_KEY" || (echo "SUPABASE_PUBLISHABLE_KEY is missing" && exit 1)
       - name: Build web app
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
