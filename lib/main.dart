@@ -1,8 +1,24 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() { WidgetsFlutterBinding.ensureInitialized(); runApp(const HomeManagerApp()); }
+bool supabaseConfigured = false;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const url = String.fromEnvironment('SUPABASE_URL');
+  const publishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+  if (url.isNotEmpty && publishableKey.isNotEmpty) {
+    try {
+      await Supabase.initialize(url: url, publishableKey: publishableKey);
+      supabaseConfigured = true;
+    } catch (_) {
+      supabaseConfigured = false;
+    }
+  }
+  runApp(const HomeManagerApp());
+}
 
 const blue = Color(0xFF527A68);
 const ink = Color(0xFF24352D);
@@ -131,8 +147,81 @@ class ProfileGatePage extends StatefulWidget {
 class _ProfileGatePageState extends State<ProfileGatePage> {
   final form=GlobalKey<FormState>();
   final email=TextEditingController(),username=TextEditingController(),password=TextEditingController(),name=TextEditingController(),age=TextEditingController(),location=TextEditingController(),about=TextEditingController();
-  bool register=false,hide=true;
+  bool register=false,hide=true,busy=false;
+  @override void initState(){super.initState();WidgetsBinding.instance.addPostFrameCallback((_) {
+    if(mounted && supabaseConfigured && Supabase.instance.client.auth.currentUser!=null) _enterHome();
+  });}
   @override void dispose(){email.dispose();username.dispose();password.dispose();name.dispose();age.dispose();location.dispose();about.dispose();super.dispose();}
+  void _message(String text){if(!mounted)return;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text),duration:const Duration(seconds:5)));}
+  void _enterHome(){if(!mounted)return;Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>const HomeShell()));}
+  Map<String,dynamic> _profileValues()=> {
+    'username':username.text.trim(),
+    'full_name':name.text.trim().isEmpty?null:name.text.trim(),
+    'age':age.text.trim().isEmpty?null:int.tryParse(age.text.trim()),
+    'city':location.text.trim().isEmpty?null:location.text.trim(),
+    'about':about.text.trim().isEmpty?null:about.text.trim(),
+  };
+  Future<void> _saveProfile(User user, Map<String,dynamic> values) async {
+    await Supabase.instance.client.from('profiles').upsert({
+      'id':user.id,
+      ...values,
+      'updated_at':DateTime.now().toIso8601String(),
+    },onConflict:'id');
+  }
+  Future<void> _submit() async {
+    if(busy || !form.currentState!.validate())return;
+    if(!supabaseConfigured){_message('Die Verbindung zu Supabase fehlt. Bitte prüfe die GitHub-Secrets und den letzten App-Build.');return;}
+    setState(()=>busy=true);
+    try {
+      final client=Supabase.instance.client;
+      if(register) {
+        final values=_profileValues();
+        final response=await client.auth.signUp(
+          email:email.text.trim(),
+          password:password.text,
+          data:values,
+        );
+        if(response.session==null) {
+          if(mounted)setState(()=>register=false);
+          _message('Fast geschafft! Bitte bestätige zuerst deine E-Mail. Danach kannst du dich hier anmelden.');
+        } else {
+          final user=response.user;
+          if(user!=null) await _saveProfile(user,values);
+          _message('Dein Account wurde erstellt. Willkommen!');
+          _enterHome();
+        }
+      } else {
+        final response=await client.auth.signInWithPassword(
+          email:email.text.trim(),
+          password:password.text,
+        );
+        final user=response.user;
+        if(user!=null) {
+          final existing=await client.from('profiles').select('id').eq('id',user.id).maybeSingle();
+          final metadata=user.userMetadata ?? <String,dynamic>{};
+          if(existing==null && metadata['username'] is String) {
+            await _saveProfile(user,{
+              'username':metadata['username'],
+              'full_name':metadata['full_name'],
+              'age':metadata['age'],
+              'city':metadata['city'],
+              'about':metadata['about'],
+            });
+          }
+        }
+        _message('Du bist angemeldet.');
+        _enterHome();
+      }
+    } on AuthException catch(e) {
+      _message(e.message);
+    } on PostgrestException catch(e) {
+      _message('Profil konnte nicht gespeichert werden: ${e.message}');
+    } catch(e) {
+      _message('Es ist ein Fehler aufgetreten. Bitte prüfe die Verbindung und versuche es erneut.');
+    } finally {
+      if(mounted)setState(()=>busy=false);
+    }
+  }
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Dein Profil')),body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:520),child:ListView(padding:const EdgeInsets.all(22),children:[
     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFFEAF1EC),borderRadius:BorderRadius.circular(20)),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.account_circle_outlined,size:38,color:blue),SizedBox(height:9),Text('Willkommen in deinem Jahrbuch',style:TextStyle(fontSize:21,fontWeight:FontWeight.w800,color:ink)),SizedBox(height:5),Text('Melde dich an oder erstelle dein persönliches Profil.',style:TextStyle(color:Colors.blueGrey))])),
     const SizedBox(height:20),
@@ -141,25 +230,23 @@ class _ProfileGatePageState extends State<ProfileGatePage> {
     Form(key:form,child:Column(children:[
       TextFormField(controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'E-Mail-Adresse *',prefixIcon:Icon(Icons.mail_outline)),validator:(v)=>v==null||!v.contains('@')?'Bitte gültige E-Mail eingeben.':null),
       const SizedBox(height:11),
-      TextFormField(controller:username,decoration:const InputDecoration(labelText:'Benutzername *',prefixIcon:Icon(Icons.person_outline)),validator:(v)=>v==null||v.trim().length<3?'Mindestens 3 Zeichen.':null),
+      TextFormField(controller:username,decoration:InputDecoration(labelText:register?'Benutzername *':'Benutzername (nur bei Registrierung)',prefixIcon:const Icon(Icons.person_outline)),validator:(v)=>register&&(v==null||v.trim().length<3)?'Mindestens 3 Zeichen.':null),
       const SizedBox(height:11),
       TextFormField(controller:password,obscureText:hide,decoration:InputDecoration(labelText:'Passwort *',prefixIcon:const Icon(Icons.lock_outline),suffixIcon:IconButton(onPressed:()=>setState(()=>hide=!hide),icon:Icon(hide?Icons.visibility_outlined:Icons.visibility_off_outlined))),validator:(v)=>v==null||v.length<8?'Mindestens 8 Zeichen verwenden.':null),
       if(register)...[
         const SizedBox(height:20),const Align(alignment:Alignment.centerLeft,child:Text('Weitere Angaben (freiwillig)',style:TextStyle(fontWeight:FontWeight.w800,fontSize:16,color:ink))),
         const SizedBox(height:10),TextFormField(controller:name,decoration:const InputDecoration(labelText:'Vor- und Nachname')),
-        const SizedBox(height:11),TextFormField(controller:age,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Alter')),
-        const SizedBox(height:11),TextFormField(controller:location,decoration:const InputDecoration(labelText:'Wohnort')),
-        const SizedBox(height:11),TextFormField(controller:about,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Über mich',alignLabelWithHint:true)),
+        const SizedBox(height:11),TextFormField(controller:age,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Alter (freiwillig)'),validator:(v)=>v!=null&&v.trim().isNotEmpty&&int.tryParse(v.trim())==null?'Bitte eine Zahl eingeben.':null),
+        const SizedBox(height:11),TextFormField(controller:location,decoration:const InputDecoration(labelText:'Stadt (freiwillig, keine Adresse)')),
+        const SizedBox(height:11),TextFormField(controller:about,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Über mich (freiwillig)',alignLabelWithHint:true)),
       ],
     ])),
     const SizedBox(height:20),
-    FilledButton(onPressed:()=>_submit(),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52),backgroundColor:blue),child:Text(register?'Account erstellen':'Anmelden')),
+    FilledButton(onPressed:busy?null:_submit,style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52),backgroundColor:blue),child:busy?const SizedBox(width:22,height:22,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):Text(register?'Account erstellen':'Anmelden')),
     const SizedBox(height:12),
-    const Text('Hinweis: Diese Profilansicht ist vorbereitet. Echte Accounts werden erst möglich, wenn ein sicherer Anmeldedienst verbunden ist. Bis dahin werden keine Passwörter gespeichert.',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:Colors.blueGrey)),
+    const Text('Dein Passwort wird sicher von Supabase verwaltet und nicht in der App-Datenbank gespeichert. Gib nur freiwillige Profilangaben ein und verwende keine genaue Wohnadresse.',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:Colors.blueGrey)),
   ]))));
-  void _submit(){if(!form.currentState!.validate())return;ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Die sichere Account-Funktion muss noch verbunden werden.')));}
 }
-
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
