@@ -4,8 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() { WidgetsFlutterBinding.ensureInitialized(); runApp(const HomeManagerApp()); }
 
-const blue = Color(0xFF5B9BD5);
-const ink = Color(0xFF203040);
+const blue = Color(0xFF527A68);
+const ink = Color(0xFF24352D);
+const canvas = Color(0xFFF5F6F1);
+const line = Color(0xFFE7EAE2);
 const modules = <Module>[
   Module('home','🏠','Haushalt & Räume','Räume, Aufgaben, Wiederholungen und Erinnerungen',['Raum','Aufgabe','Wiederholung','Nächste Erinnerung','Zuständig','Notizen']),
   Module('supplies','🥫','Vorräte','Schränke, Kühlschrank, Gefrierfach, Mengen und MHD',['Produkt','Lagerort','Menge','Einheit','Mindestbestand','Haltbar bis']),
@@ -48,9 +50,11 @@ class HomeManagerApp extends StatelessWidget {
   const HomeManagerApp({super.key});
   @override Widget build(BuildContext context) => MaterialApp(
     title:'HomeManager', debugShowCheckedModeBanner:false,
-    theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:blue),
-      scaffoldBackgroundColor:const Color(0xFFF7FAFD),
-      appBarTheme:const AppBarTheme(backgroundColor:Colors.white,foregroundColor:ink)),
+    theme:ThemeData(useMaterial3:true,fontFamily:'Roboto',colorScheme:ColorScheme.fromSeed(seedColor:blue,brightness:Brightness.light),
+      scaffoldBackgroundColor:canvas, appBarTheme:const AppBarTheme(backgroundColor:canvas,foregroundColor:ink,elevation:0,centerTitle:false),
+      cardTheme:CardThemeData(color:Colors.white,elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20),side:const BorderSide(color:line))),
+      inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:const Color(0xFFF8F9F5),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:blue,width:1.5))),
+      navigationBarTheme:const NavigationBarThemeData(backgroundColor:Colors.white,indicatorColor:Color(0xFFE7F0E9),labelTextStyle:WidgetStatePropertyAll(TextStyle(fontWeight:FontWeight.w600,fontSize:12))),),
     home:const HomeShell());
 }
 
@@ -99,7 +103,7 @@ class _HomeShellState extends State<HomeShell> {
       ModulesPage(data:data,onOpen:_open),
       AssistantPage(data:data,onOpen:_open),
     ];
-    return Scaffold(body:SafeArea(child:pages[tab]),bottomNavigationBar:NavigationBar(
+    return Scaffold(body:SafeArea(child:pages[tab]),bottomNavigationBar:NavigationBar(height:72,elevation:8,shadowColor:Colors.black12,
       selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),
       destinations:const[
         NavigationDestination(icon:Icon(Icons.home_outlined),label:'Start'),
@@ -116,17 +120,17 @@ class Dashboard extends StatelessWidget {
   @override Widget build(BuildContext context){
     final date=DateTime.now().toString().substring(0,10);
     return CustomScrollView(slivers:[
-      SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(18,18,18,8),
+      SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(20,18,20,8),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('HomeManager',style:TextStyle(fontSize:29,fontWeight:FontWeight.w800,color:ink)),
-          Text('Dein Zuhause auf einen Blick · $date',style:TextStyle(color:Colors.blueGrey.shade600)),
+          Row(children:[Container(width:44,height:44,decoration:BoxDecoration(color:blue,borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.home_rounded,color:Colors.white,size:26)),const SizedBox(width:12),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('HomeManager',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:ink,letterSpacing:-.6)),Text('FAMILIEN- & HAUSHALTSPLANER',style:TextStyle(fontSize:9,fontWeight:FontWeight.w700,letterSpacing:1.2,color:blueGrey))])),IconButton(onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Einstellungen kommen als eigener Bereich.'))),icon:const Icon(Icons.settings_outlined,color:ink))]),
+          const SizedBox(height:8),Text('Dein Zuhause auf einen Blick · $date',style:TextStyle(color:Colors.blueGrey.shade600)),
           const SizedBox(height:16),
-          Container(padding:const EdgeInsets.all(18),
-            decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF5B9BD5),Color(0xFF8CC4E8)]),borderRadius:BorderRadius.circular(22)),
+          Container(padding:const EdgeInsets.all(20),
+            decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF426957),Color(0xFF779A7D)]),borderRadius:BorderRadius.circular(24)),
             child:const Row(children:[
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text('Schön, dass du da bist!',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.bold)),
-                SizedBox(height:5),Text('Organisiere alles rund um dein Zuhause.',style:TextStyle(color:Colors.white)),
+                SizedBox(height:5),Text('Alles für dein Zuhause. An einem Ort.',style:TextStyle(color:Colors.white)),
               ])),Text('🏡',style:TextStyle(fontSize:42)),
             ])),
           const SizedBox(height:12),
@@ -135,8 +139,8 @@ class Dashboard extends StatelessWidget {
             const SizedBox(width:10),
             Expanded(child:_StatCard(label:'Offen',value:'$open',icon:Icons.pending_actions,color:const Color(0xFFE49B46))),
           ]),
-          const SizedBox(height:20),
-          const Text('Meine Bereiche',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:ink)),
+          const SizedBox(height:22),
+          const Text('Meine Bereiche',style:TextStyle(fontSize:21,fontWeight:FontWeight.w800,color:ink,letterSpacing:-.3)),
           Text('Tippe auf einen Bereich, um Einträge zu verwalten.',style:TextStyle(color:Colors.blueGrey.shade600)),
         ]))),
       SliverPadding(padding:const EdgeInsets.fromLTRB(15,8,15,22),
@@ -144,7 +148,7 @@ class Dashboard extends StatelessWidget {
           final module=modules[index];final count=data[module.id]?.length??0;
           return InkWell(borderRadius:BorderRadius.circular(17),onTap:()=>onOpen(module),
             child:Ink(decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(17),
-              border:Border.all(color:const Color(0xFFE5EEF5))),
+              border:Border.all(color:line)),
               child:Padding(padding:const EdgeInsets.all(12),child:Column(
                 crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,
                 children:[Text(module.emoji,style:const TextStyle(fontSize:27)),
@@ -159,7 +163,7 @@ class _StatCard extends StatelessWidget {
   final String label,value;final IconData icon;final Color color;
   const _StatCard({required this.label,required this.value,required this.icon,required this.color});
   @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(13),
-    decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE5EEF5))),
+    decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(17),border:Border.all(color:line)),
     child:Row(children:[CircleAvatar(backgroundColor:color.withOpacity(.12),child:Icon(icon,color:color)),
       const SizedBox(width:9),Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(value,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:20,color:ink)),
