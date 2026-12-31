@@ -106,7 +106,7 @@ class _CoverPageState extends State<CoverPage> {
     return Scaffold(backgroundColor:bg,body:SafeArea(child:LayoutBuilder(builder:(ctx,size)=>Center(child:Padding(padding:const EdgeInsets.all(22),child:AspectRatio(
       aspectRatio:size.maxWidth>size.maxHeight?1.05:.72,
       child:Container(decoration:BoxDecoration(color:bg,borderRadius:BorderRadius.circular(8),border:Border.all(color:dark?Colors.white24:const Color(0xFFD8CCB8)),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.16),blurRadius:28,offset:const Offset(7,12))]),
-        child:Stack(children:[
+        child:GestureDetector(onLongPress:_backgroundEditor,child:Stack(children:[
           Positioned(left:17,top:0,bottom:0,child:Container(width:2,color:dark?Colors.white12:const Color(0xFFD9CEBD))),
           Padding(padding:const EdgeInsets.fromLTRB(30,34,25,26),child:Column(children:[
             Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(Icons.auto_awesome,color:muted,size:16),const SizedBox(width:8),Text('DEIN PERSÖNLICHES JAHRBUCH',style:TextStyle(fontSize:10,letterSpacing:2,color:muted,fontWeight:FontWeight.w700))]),
@@ -118,7 +118,7 @@ class _CoverPageState extends State<CoverPage> {
             SizedBox(width:190,height:52,child:FilledButton(style:FilledButton.styleFrom(backgroundColor:inkColor,foregroundColor:dark?bg:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(5))),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ProfileGatePage())),child:const Text('START',style:TextStyle(fontWeight:FontWeight.w800,letterSpacing:3,fontSize:15)))),
             const SizedBox(height:13),Text('TITEL ODER HINTERGRUND LANGE DRÜCKEN',style:TextStyle(fontSize:8,color:muted,letterSpacing:1)),
           ])),
-        ]),
+        ])),
       ),
     ))))));
   }
