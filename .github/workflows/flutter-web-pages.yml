@@ -31,7 +31,13 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Build web app
-        run: flutter build web --release --base-href /HomeManager/
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: >-
+          flutter build web --release --base-href /HomeManager/
+          --dart-define=SUPABASE_URL="$SUPABASE_URL"
+          --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
